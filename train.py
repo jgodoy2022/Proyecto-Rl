@@ -38,6 +38,8 @@ def parse_args():
     p.add_argument("--runs-dir", default="runs")
     p.add_argument("--step-hours", type=float, default=0.25, help="Duración de un paso en horas")
     p.add_argument("--no-normalize-obs", action="store_true", help="Desactiva la normalización de observaciones")
+    p.add_argument("--weather-sigma", type=float, default=1.0,
+                   help="Desviación estándar (°C) de variabilidad climática OU (0 = clima fijo)")
     # Hiperparámetros comunes (si se omiten, cada agente usa los suyos)
     p.add_argument("--lr", type=float, default=None)
     p.add_argument("--gamma", type=float, default=None)
@@ -115,13 +117,15 @@ def main():
     print(f"--- Entrenando '{args.agent}' (run: {run}) durante {args.timesteps} pasos ---")
     set_seed(args.seed)
 
-    env = make_env(args.env_id, normalize_obs=not args.no_normalize_obs)
+    weather_var = {"Dry Bulb Temperature": (args.weather_sigma, 0.0, 2.0)} if args.weather_sigma > 0 else None
+    env = make_env(args.env_id, normalize_obs=not args.no_normalize_obs, weather_variability=weather_var)
     describe_env(env)
     metrics = MetricsLogger(str(run_dir), get_obs_variables(env), step_hours=args.step_hours)
 
     with open(model_dir / "config.json", "w") as f:
         json.dump({"agent": args.agent, "env_id": args.env_id, "seed": args.seed,
-                   "timesteps": args.timesteps, "normalize_obs": not args.no_normalize_obs}, f, indent=2)
+                   "timesteps": args.timesteps, "normalize_obs": not args.no_normalize_obs,
+                   "weather_sigma": args.weather_sigma}, f, indent=2)
 
     hp = dict(lr=args.lr, gamma=args.gamma, k_epochs=args.k_epochs, mini_batch_size=args.mini_batch_size)
     try:

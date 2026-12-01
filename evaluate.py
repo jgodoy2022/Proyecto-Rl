@@ -27,13 +27,15 @@ def parse_args():
     p = argparse.ArgumentParser(description="Evaluación de agentes HVAC")
     p.add_argument("--agents", nargs="+", required=True,
                    help=f"Agentes a evaluar ({', '.join(AGENT_CHOICES)}); usa agente:run_name si el run tiene otro nombre")
-    p.add_argument("--episodes", type=int, default=1)
+    p.add_argument("--episodes", type=int, default=5)
     p.add_argument("--models-dir", default="models")
     p.add_argument("--runs-dir", default="runs")
     p.add_argument("--env-id", default=DEFAULT_ENV_ID, help="Solo se usa si el run no tiene config.json")
     p.add_argument("--step-hours", type=float, default=0.25)
     p.add_argument("--seed", type=int, default=123)
     p.add_argument("--device", default="cpu")
+    p.add_argument("--weather-sigma", type=float, default=1.5,
+                   help="Desviación estándar (°C) de variabilidad climática OU en evaluación (0 = clima fijo)")
     return p.parse_args()
 
 
@@ -53,8 +55,10 @@ def evaluate_agent(spec, args):
         config.update(json.loads((model_dir / "config.json").read_text()))
 
     # Mismo entorno que en el entrenamiento, con estadísticas de normalización congeladas
+    weather_var = {"Dry Bulb Temperature": (args.weather_sigma, 0.0, 2.0)} if args.weather_sigma > 0 else None
     env = make_env(config["env_id"], normalize_obs=config["normalize_obs"],
-                   norm_stats_path=str(model_dir / "obs_norm.npz"), freeze_norm=True)
+                   norm_stats_path=str(model_dir / "obs_norm.npz"), freeze_norm=True,
+                   weather_variability=weather_var)
     metrics = MetricsLogger(str(Path(args.runs_dir) / "eval" / run), get_obs_variables(env),
                             step_hours=args.step_hours, tb_steps=True)
     summaries = []

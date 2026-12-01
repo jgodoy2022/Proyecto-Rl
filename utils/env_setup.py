@@ -82,14 +82,18 @@ class ObsProcessor(gym.Wrapper):
         self.mean, self.var, self.count = data["mean"], data["var"], float(data["count"])
 
 
-def make_env(env_id=DEFAULT_ENV_ID, normalize_obs=True, norm_stats_path=None, freeze_norm=False):
+def make_env(env_id=DEFAULT_ENV_ID, normalize_obs=True, norm_stats_path=None, freeze_norm=False, weather_variability=None):
     """
     Abre el simulador. Cada llamada lanza una instancia de EnergyPlus, por lo que
     conviene crear un solo entorno a la vez (ver AGENTES.md, gestión de memoria).
     """
     import sinergym  # noqa: F401  (registra los entornos Eplus-* en gymnasium)
 
-    env = gym.make(env_id)
+    env_kwargs = {}
+    if weather_variability is not None:
+        env_kwargs["weather_variability"] = weather_variability
+
+    env = gym.make(env_id, **env_kwargs)
     env = StrictClipAction(env) # filtra desbordamientos de punto flotante
     env = RescaleAction(env, min_action=-1.0, max_action=1.0)
     env = ObsProcessor(env, normalize=normalize_obs, update=not freeze_norm)
