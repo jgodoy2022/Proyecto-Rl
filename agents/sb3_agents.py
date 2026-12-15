@@ -1,7 +1,3 @@
-"""
-Integración de agentes de Stable-Baselines3 (PPO, A2C) con la arquitectura del proyecto.
-"""
-
 from stable_baselines3 import A2C, PPO
 from stable_baselines3.common.callbacks import BaseCallback
 
